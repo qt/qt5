@@ -88,7 +88,7 @@ function InstallRust() {
     # e.g rust-1.92.0-macos-arm64-prebuilt.tar.gz or rust-1.92.0-macos-amd64-prebuilt.tar.gz
     prebuiltFile="rust-$version-$PROVISIONING_OS-$PROVISIONING_ARCH-prebuilt.tar.gz"
     prebuiltRust="http://ci-files01-hki.ci.qt.io/input/rust/$prebuiltFile"
-    prebuiltTarget="$tmpFolder$prebuiltFile"
+    prebuiltTarget="$tmpFolder/$prebuiltFile"
 
     DownloadURL $prebuiltRust "" $prebuiltSHA256 $prebuiltTarget $tmpFolder || (
         if [ $COIN_RUNS_IN_QT_COMPANY = true ]
@@ -97,7 +97,7 @@ function InstallRust() {
             exit 1
         else
             echo "Fetching prebuilt rust failed. Building from sources."
-            BuildRust $buildFolder $installPrefix $target $channel $prebuiltTarget
+            BuildRust $buildFolder $installPrefix $target $channel $prebuiltTarget $tmpFolder
         fi
     )
 
