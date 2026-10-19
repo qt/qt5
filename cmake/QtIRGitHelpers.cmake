@@ -542,6 +542,18 @@ function(qt_ir_process_module_subset_values prefix)
 
     string(REPLACE "," ";" module_subset "${arg_MODULE_SUBSET}")
 
+    # Previously initialized submodules may be absent from .gitmodules after switching to an
+    # older branch. Drop them, so they are deinitialized instead of failing the subset check.
+    set(already_initialized_submodules "")
+    foreach(submodule_name IN LISTS arg_ALREADY_INITIALIZED_SUBMODULES)
+        if("${${prefix}_${submodule_name}_path}" STREQUAL "")
+            message(STATUS "Ignoring previously initialized submodule '${submodule_name}' "
+                "that is not listed in .gitmodules.")
+        else()
+            list(APPEND already_initialized_submodules "${submodule_name}")
+        endif()
+    endforeach()
+
     # If a module subset is not specified, either use the default list for the very first run,
     # or use the previously initialized submodules for a subsequent run.
     #
@@ -552,7 +564,7 @@ function(qt_ir_process_module_subset_values prefix)
     # subset and configure would fail.
     if(NOT module_subset)
         if(arg_PREVIOUSLY_INITIALIZED)
-            if(arg_ALREADY_INITIALIZED_SUBMODULES)
+            if(already_initialized_submodules)
                 set(module_subset "existing")
             else()
                 message(DEBUG "No previously initialized submodules detected even though "
@@ -566,7 +578,7 @@ function(qt_ir_process_module_subset_values prefix)
 
 
     qt_ir_handle_dash_in_module_subset_expansion(
-        expanded_module_subset "${module_subset}" "${arg_ALREADY_INITIALIZED_SUBMODULES}")
+        expanded_module_subset "${module_subset}" "${already_initialized_submodules}")
 
     set(include_modules "")
     set(exclude_modules "")
