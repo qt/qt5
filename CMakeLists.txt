@@ -63,8 +63,29 @@ foreach(module IN LISTS QT_BUILD_SUBMODULES)
     endif()
 endforeach()
 
+option(QT_SKIP_OPTIONAL_DEPENDENCIES
+    "Build only the required dependencies of the modules in QT_BUILD_SUBMODULES" OFF)
+
+if(QT_SKIP_OPTIONAL_DEPENDENCIES)
+    qt_internal_sort_module_dependencies("${QT_BUILD_SUBMODULES}" required_submodules
+        SKIP_MODULES ${explicitly_skipped_modules}
+        EXCLUDE_OPTIONAL_DEPS)
+endif()
+
 qt_internal_sort_module_dependencies("${QT_BUILD_SUBMODULES}" QT_BUILD_SUBMODULES
     SKIP_MODULES ${explicitly_skipped_modules})
+
+# Filter the full list instead of using it directly to keep the build order that optional
+# dependencies impose on explicitly requested modules.
+if(QT_SKIP_OPTIONAL_DEPENDENCIES)
+    set(skipped_optional_dependencies "${QT_BUILD_SUBMODULES}")
+    if(required_submodules)
+        list(REMOVE_ITEM skipped_optional_dependencies ${required_submodules})
+    endif()
+    if(skipped_optional_dependencies)
+        list(REMOVE_ITEM QT_BUILD_SUBMODULES ${skipped_optional_dependencies})
+    endif()
+endif()
 
 foreach(module IN LISTS QT_BUILD_SUBMODULES)
     # Check for unmet dependencies
@@ -72,6 +93,7 @@ foreach(module IN LISTS QT_BUILD_SUBMODULES)
         message(STATUS "Checking dependencies of submodule '${module}'")
         get_property(required_deps GLOBAL PROPERTY QT_REQUIRED_DEPS_FOR_${module})
         get_property(dependencies GLOBAL PROPERTY QT_DEPS_FOR_${module})
+        list(REMOVE_DUPLICATES dependencies)
         foreach(dep IN LISTS dependencies)
             if (dep STREQUAL "qtbase")
                 # Always available skip
@@ -88,6 +110,8 @@ foreach(module IN LISTS QT_BUILD_SUBMODULES)
                 set(error_reason "${dep}'s CMakeLists.txt couldn't be found")
             elseif(DEFINED BUILD_${dep} AND NOT BUILD_${dep})
                 set(error_reason "building '${dep}' was explicitly disabled")
+            elseif(dep IN_LIST skipped_optional_dependencies)
+                set(error_reason "QT_SKIP_OPTIONAL_DEPENDENCIES is ON")
             endif()
 
             if(NOT error_reason STREQUAL "")
