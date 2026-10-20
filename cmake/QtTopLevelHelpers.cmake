@@ -189,9 +189,13 @@ endfunction()
 # if a tqtc- named directory does not exist.
 #
 # SKIP_MODULES Modules that should be skipped from evaluation completely.
+#
+# EXCLUDE_ABSENT_OPTIONAL_DEPS Skips optional dependencies that have no directory in the source
+# tree, i.e. repositories that are not submodules of this checkout or source archive.
+# Uninitialized submodules still have an (empty) directory and are kept.
 function(qt_internal_resolve_module_dependencies module out_ordered out_revisions)
     set(options IN_RECURSION NORMALIZE_REPO_NAME_IF_NEEDED PARSE_GITMODULES
-                EXCLUDE_OPTIONAL_DEPS)
+                EXCLUDE_OPTIONAL_DEPS EXCLUDE_ABSENT_OPTIONAL_DEPS)
     set(oneValueArgs REVISION SKIPPED_VAR GITMODULES_PREFIX_VAR EXCLUDE_OPTIONAL_DEPS_VAR)
     set(multiValueArgs PARSED_DEPENDENCIES SKIP_MODULES)
     cmake_parse_arguments(arg "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -288,6 +292,13 @@ function(qt_internal_resolve_module_dependencies module out_ordered out_revision
             set_property(GLOBAL APPEND PROPERTY QT_REQUIRED_DEPS_FOR_${module} ${dependency})
         endif()
 
+        # The input modules of qt_internal_sort_module_dependencies are optional dependencies of
+        # the fake top-level repo, so only check dependencies found in recursion.
+        if(arg_EXCLUDE_ABSENT_OPTIONAL_DEPS AND arg_IN_RECURSION AND NOT required
+                AND NOT IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${dependency}")
+            continue()
+        endif()
+
         set(parse_gitmodules "")
         if(arg_PARSE_GITMODULES)
             set(parse_gitmodules "PARSE_GITMODULES")
@@ -304,6 +315,11 @@ function(qt_internal_resolve_module_dependencies module out_ordered out_revision
                 EXCLUDE_OPTIONAL_DEPS_VAR "${arg_EXCLUDE_OPTIONAL_DEPS_VAR}")
         endif()
 
+        set(exclude_absent_optional_deps "")
+        if(arg_EXCLUDE_ABSENT_OPTIONAL_DEPS)
+            set(exclude_absent_optional_deps "EXCLUDE_ABSENT_OPTIONAL_DEPS")
+        endif()
+
         set(extra_options "")
         if(arg_SKIP_MODULES)
             list(APPEND extra_options SKIP_MODULES ${arg_SKIP_MODULES})
@@ -317,6 +333,7 @@ function(qt_internal_resolve_module_dependencies module out_ordered out_revision
             ${parse_gitmodules}
             ${exclude_optional_deps}
             ${exclude_optional_deps_var}
+            ${exclude_absent_optional_deps}
             GITMODULES_PREFIX_VAR ${arg_GITMODULES_PREFIX_VAR}
             ${extra_options}
         )
@@ -381,6 +398,12 @@ function(qt_internal_sort_module_dependencies modules out_all_ordered)
             EXCLUDE_OPTIONAL_DEPS_VAR "${arg_EXCLUDE_OPTIONAL_DEPS_VAR}")
     endif()
 
+    # .gitmodules only lists existing submodules, so the check is needed for dependencies.yaml only.
+    set(exclude_absent_optional_deps "")
+    if(NOT arg_PARSE_GITMODULES)
+        set(exclude_absent_optional_deps "EXCLUDE_ABSENT_OPTIONAL_DEPS")
+    endif()
+
     # Create a fake repository "all_selected_repos" that has all repositories from the input as
     # required dependency. The format must match what qt_internal_parse_dependencies_yaml produces.
     set(all_selected_repos_as_parsed_dependencies)
@@ -398,6 +421,7 @@ function(qt_internal_sort_module_dependencies modules out_all_ordered)
         NORMALIZE_REPO_NAME_IF_NEEDED
         ${exclude_optional_deps}
         ${exclude_optional_deps_var}
+        ${exclude_absent_optional_deps}
         ${parse_gitmodules}
         GITMODULES_PREFIX_VAR ${arg_GITMODULES_PREFIX_VAR}
         ${extra_args}
