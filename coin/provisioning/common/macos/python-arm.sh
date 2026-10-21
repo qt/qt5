@@ -16,11 +16,16 @@ export PYTHON_BUILD_MIRROR_URL="https://ci-files01-hki.ci.qt.io/input/python/"
 export PYTHON_BUILD_MIRROR_URL_SKIP_CHECKSUM=1
 pyenv install "$python_ver"
 
-/Users/qt/.pyenv/versions/$python_ver/bin/pip3 install --user virtualenv wheel html5lib
-/Users/qt/.pyenv/versions/$python_ver/bin/pip3 install --user -r ${BASH_SOURCE%/*}/../shared/requirements.txt
+python_executable="/Users/qt/.pyenv/versions/$python_ver/bin/python3"
+source "${BASH_SOURCE%/*}/../unix/python-pip-security.sh"
+InstallPythonPipSecurityUpdates user "$python_executable"
+
+"$python_executable" -m pip install --user virtualenv wheel html5lib
+"$python_executable" -m pip install --user -r "${BASH_SOURCE%/*}/../shared/requirements.txt"
 
 SetEnvVar "PYTHON3_PATH" "/Users/qt/.pyenv/versions/$python_ver/bin/"
 SetEnvVar "PIP3_PATH" "/Users/qt/.pyenv/versions/$python_ver/bin/"
+SetEnvVar "PYTHON3_EXECUTABLE" "$python_executable"
 SetEnvVar "PATH" "\$PYTHON3_PATH:\$PATH"
 
 # Provisioning during installation says:

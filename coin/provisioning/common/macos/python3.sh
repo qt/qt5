@@ -19,21 +19,21 @@ DestDir="/"
 
 InstallPKGFromURL "$PrimaryUrl" "$AltUrl" "$SHA1" "$DestDir"
 
-echo "Configure pip"
-/Library/Frameworks/Python.framework/Versions/3.11/bin/pip3 config --user set global.index https://ci-files01-hki.ci.qt.io/input/python_module_cache
-/Library/Frameworks/Python.framework/Versions/3.11/bin/pip3 config --user set global.extra-index-url https://pypi.org/simple/
+source "${BASH_SOURCE%/*}/../unix/python-pip-security.sh"
+InstallPythonPipSecurityUpdates system /Library/Frameworks/Python.framework/Versions/3.11/bin/python3
 
-/Library/Frameworks/Python.framework/Versions/3.11/bin/pip3 install virtualenv wheel html5lib
-/Library/Frameworks/Python.framework/Versions/3.11/bin/pip3 install -r ${BASH_SOURCE%/*}/../shared/requirements.txt
+/Library/Frameworks/Python.framework/Versions/3.11/bin/python3 -m pip install virtualenv wheel html5lib
+/Library/Frameworks/Python.framework/Versions/3.11/bin/python3 -m pip install -r "${BASH_SOURCE%/*}/../shared/requirements.txt"
 
 SetEnvVar "PYTHON3_PATH" "/Library/Frameworks/Python.framework/Versions/3.11/bin"
 SetEnvVar "PIP3_PATH" "/Library/Frameworks/Python.framework/Versions/3.11/bin"
+SetEnvVar "PYTHON3_EXECUTABLE" "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3"
 SetEnvVar "SBOM_PYTHON_APPS_PATH" "/Library/Frameworks/Python.framework/Versions/3.11/bin"
 
 # Set SBOM_PYTHON_INTERP_PATH to Python3 instance which was used to install SBOM packages from requirements
 SetEnvVar "SBOM_PYTHON_INTERP_PATH" "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3"
 
 # Install Python certificates. Required at least for emsdk installation
-/Applications/Python\ 3.11/Install\ Certificates.command
+sudo "/Applications/Python 3.11/Install Certificates.command"
 
 echo "python3 = 3.11.9" >> ~/versions.txt
