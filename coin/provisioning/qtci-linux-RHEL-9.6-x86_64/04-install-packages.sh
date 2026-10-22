@@ -87,6 +87,11 @@ installPackages+=(flite-devel)
 # Python 3 with python-devel, pip and virtualenv
 installPackages+=(python3)
 installPackages+=(python3-devel)
+# For building Python 3.13 from source
+installPackages+=(bzip2-devel)
+installPackages+=(gdbm-devel)
+installPackages+=(ncurses-devel)
+installPackages+=(readline-devel)
 # WebEngine
 installPackages+=(bison)
 installPackages+=(flex)
@@ -100,7 +105,6 @@ installPackages+=(libXtst-devel)
 installPackages+=(libxshmfence-devel)
 installPackages+=(nspr-devel)
 installPackages+=(nss-devel)
-installPackages+=(python3-html5lib)
 installPackages+=(libstdc++-static)
 installPackages+=(mesa-libgbm-devel-21.3.4-2.el9.x86_64)
 installPackages+=(libatomic)
@@ -151,7 +155,7 @@ installPackages+=(vulkan-tools)
 installPackages+=(xz-devel)
 installPackages+=(zlib-devel)
 installPackages+=(libffi-devel)
-installPackages+=(libsqlite3x-devel)
+installPackages+=(sqlite-devel)
 # Build.pl
 installPackages+=(perl-Data-Dumper)
 # In RedHat these come with Devtoolset
@@ -186,33 +190,6 @@ sudo yum -y install "${installPackages[@]}"
 sudo dnf -y module install nodejs:22
 # Required by QtCore
 sudo dnf install 'perl(English)' -y
-
-# We shouldn't use yum to install virtualenv. The one found from package repo is not
-# working, but we can use installed pip
-sudo pip3 install --upgrade pip
-# Configure pip
-sudo pip config --user set global.index https://ci-files01-hki.ci.qt.io/input/python_module_cache
-sudo pip config --user set global.extra-index-url https://pypi.org/simple/
-
-sudo pip3 install virtualenv wheel
-# Just make sure we have virtualenv to run with python3.8 -m virtualenv
-sudo python -m pip install virtualenv wheel
-sudo python -m pip install -r "${BASH_SOURCE%/*}/../common/shared/requirements.txt"
-
-sudo /usr/bin/pip3 install wheel
-sudo /usr/bin/pip3 install -r "${BASH_SOURCE%/*}/../common/shared/requirements.txt"
-
-# Provisioning during installation says:
-# 'The script sbom2doc is installed in '/usr/local/bin' which is not on PATH.'
-# hence the explicit assignment to SBOM_PYTHON_APPS_PATH.
-source "${BASH_SOURCE%/*}/../common/unix/SetEnvVar.sh"
-SetEnvVar "SBOM_PYTHON_APPS_PATH" "/usr/local/bin"
-
-# Set SBOM_PYTHON_INTERP_PATH to Python3 instance which was used to install SBOM packages from requirements
-SetEnvVar "SBOM_PYTHON_INTERP_PATH" "/usr/bin/python3"
-
-# Make FindPython3.cmake to find python3
-sudo ln -s /usr/bin/python3 /usr/local/bin/python3
 
 gccVersion="$(gcc --version |grep -Eo '[0-9]+\.[0-9]+(\.[0-9]+)?' |head -n 1)"
 echo "GCC = $gccVersion" >> versions.txt
