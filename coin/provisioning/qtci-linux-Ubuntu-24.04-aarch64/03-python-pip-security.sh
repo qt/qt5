@@ -7,3 +7,4 @@ set -ex
 sudo apt-get -y install python3-certifi
 source "${BASH_SOURCE%/*}/../common/unix/python-pip-security-check.sh"
 EnsurePythonPipSecurityUpdates user python3 --break-system-packages
+EnsurePythonPipSecurityUpdates user /usr/local/bin/python3.13

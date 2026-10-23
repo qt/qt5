@@ -135,6 +135,15 @@ installPackages+=(python3-venv)
 installPackages+=(virtualenv)
 installPackages+=(python3-wheel)
 installPackages+=(python-is-python3)
+# CPython 3.13 source build dependencies
+installPackages+=(build-essential)
+installPackages+=(libbz2-dev)
+installPackages+=(libexpat1-dev)
+installPackages+=(libffi-dev)
+installPackages+=(libgdbm-dev)
+installPackages+=(liblzma-dev)
+installPackages+=(libncurses-dev)
+installPackages+=(libreadline-dev)
 
 # Automates interactive applications (Needed by RTA to automate configure testing)
 installPackages+=(expect)
@@ -254,23 +263,8 @@ echo "Installing packages"
 waitLoop
 sudo DEBIAN_FRONTEND=noninteractive apt-get -q -y -o DPkg::Lock::Timeout=300 install "${installPackages[@]}"
 
-# Configure pip
-pip config --user set global.index https://ci-files01-hki.ci.qt.io/input/python_module_cache
-pip config --user set global.extra-index-url https://pypi.org/simple/
-# Ubuntu 24.04 comes with a newer pip that disallows installing into the system site-packages,
-# so we explicitly ask it to allow it.
-pip install --user -r "${BASH_SOURCE%/*}/../common/shared/requirements.txt" --break-system-packages
-
 source "${BASH_SOURCE%/*}/../common/unix/SetEnvVar.sh"
 # SetEnvVar "PATH" "/usr/lib/nodejs-mozilla/bin:\$PATH"
-
-# Provisioning during installation says:
-# 'The script sbom2doc is installed in '/home/qt/.local/bin' which is not on PATH.'
-# hence the explicit assignment to SBOM_PYTHON_APPS_PATH.
-SetEnvVar "SBOM_PYTHON_APPS_PATH" "/home/qt/.local/bin"
-
-# Set SBOM_PYTHON_INTERP_PATH to Python3 instance which was used to install SBOM packages from requirements
-SetEnvVar "SBOM_PYTHON_INTERP_PATH" "/usr/bin/python3"
 
 gccVersion="$(gcc --version |grep -Eo '[0-9]+\.[0-9]+(\.[0-9]+)?' |head -n 1)"
 echo "GCC = $gccVersion" >> versions.txt
