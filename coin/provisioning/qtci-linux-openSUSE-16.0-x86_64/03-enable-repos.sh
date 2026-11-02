@@ -9,3 +9,5 @@ sudo sed -i "s#baseurl=.*#baseurl=http://repo-clones.ci.qt.io/repos/opensuse/dis
 sudo sed -i "s#baseurl=.*#baseurl=http://repo-clones.ci.qt.io/repos/codecs.opensuse.org/openh264/openSUSE_Leap/#g" /etc/zypp/repos.d/openSUSE:repo-openh264.repo
 
 sudo zypper lr -u
+
+bash "$(dirname "$0")/../common/linux/update-system-ca-certificates.sh"

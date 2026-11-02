@@ -57,3 +57,5 @@ sudo dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.
 sudo yum clean all
 # As well as this fetching the repository data, we also get a printout of the used repos
 sudo yum repolist
+
+bash "$(dirname "$0")/../common/linux/update-system-ca-certificates.sh"

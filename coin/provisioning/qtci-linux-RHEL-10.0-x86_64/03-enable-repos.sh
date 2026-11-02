@@ -71,3 +71,5 @@ metadata_expire = 86400
 skip_if_unavailable = false
 priority = 90
 EOC
+
+bash "$(dirname "$0")/../common/linux/update-system-ca-certificates.sh"

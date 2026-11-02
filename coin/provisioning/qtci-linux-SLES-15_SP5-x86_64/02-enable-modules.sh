@@ -23,3 +23,5 @@ sudo SUSEConnect -p PackageHub/15.5/x86_64
 sudo zypper lr -u
 
 sudo rm -f /tmp/suse_rk.sh
+
+bash "$(dirname "$0")/../common/linux/update-system-ca-certificates.sh"

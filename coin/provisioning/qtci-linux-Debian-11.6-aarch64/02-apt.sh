@@ -33,6 +33,8 @@ Acquire::Check-Valid-Until "false";
 Acquire::AllowInsecureRepositories "false";
 EOF
 
+bash "${BASH_SOURCE%/*}/../common/linux/update-system-ca-certificates.sh" || exit $?
+
 # Make sure needed ca-certificates are available
 installPackages+=(ca-certificates)
 # Git is not needed by builds themselves, but is nice to have
