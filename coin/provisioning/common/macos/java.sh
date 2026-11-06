@@ -9,30 +9,19 @@ set -ex
 source "${BASH_SOURCE%/*}/../unix/DownloadURL.sh"
 
 echo "Installing Java Development Kit"
-version=21.0.9
-targetFile=jdk-${version}_macos-x64_bin.dmg
-expectedHash="3df8761bfba8d6a4633ecc92f1eff0a58d79c304"
+version=21.0.13.0.3
+targetFile=zulu21.54.109-ca-jdk${version}-macosx_x64.dmg
+expectedHash="0cdd1998e29cf5d9b816740fc5f400f33dfc4c952e64899da1576d095470719c"
+urlCache="https://ci-files01-hki.ci.qt.io/input/mac/$targetFile"
+urlOfficial="https://cdn.azul.com/zulu/bin/$targetFile"
 
-url=ci-files01-hki.ci.qt.io:/hdd/www/input/mac
-# url_alt=https://download.oracle.com/java/21/archive/jdk-21.0.8_macos-x64_bin.dmg
-
-echo "Mounting $targetFile"
-sudo mkdir -p /Volumes/files
-sudo mount -o locallocks "$url" /Volumes/files
-
-sudo cp "/Volumes/files/$targetFile" /tmp
-sudo umount /Volumes/files
-cd /tmp
-VerifyHash "$targetFile" "$expectedHash"
-sudo hdiutil attach "/tmp/$targetFile"
+DownloadURL "$urlCache" "$urlOfficial" "$expectedHash" "/tmp/$targetFile"
+sudo hdiutil attach "$targetFile"
 
 echo Installing JDK
-cd /Volumes/JDK\ ${version} && sudo installer -package JDK\ ${version}.pkg -target /
+cd /Volumes/Azul\ Zulu\ JDK\ 21.54+109 && sudo installer -pkg Double-Click\ to\ Install\ Azul\ Zulu\ JDK\ 21.pkg -target /
 
 echo "Unmounting $targetFile"
-sudo hdiutil unmount /Volumes/JDK\ ${version} -force
-
-echo "Disable auto update"
-sudo defaults write /Library/Preferences/com.oracle.java.Java-Updater JavaAutoUpdateEnabled -bool false
+sudo hdiutil unmount /Volumes/Azul\ Zulu\ JDK\ 21.54+109 -force
 
 echo "JDK Version = ${version}" >> ~/versions.txt

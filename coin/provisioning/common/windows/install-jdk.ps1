@@ -3,33 +3,24 @@
 
 . "$PSScriptRoot\helpers.ps1"
 
-# This script will install Java SE
-# https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html
+# This script installs Azul Zulu JDK 21
 $version_major = "21"
+$version = "21.0.13.0.3"
+$zuluVersion = "21.54.109"
 
 $cpu_arch = Get-CpuArchitecture
 switch ($cpu_arch) {
     arm64 {
-        $version = "21.0.9"
         $arch = "aarch64"
-        $sha1 = "293cca7b76e3280573061f53dbe41ced527e3b4d"
-        # Using Microsoft build https://aka.ms/download-jdk/ - no .msi available
-        $url_official = "https://aka.ms/download-jdk/microsoft-jdk-${version}-windows-${arch}.exe"
-        $url_cache = "\\ci-files01-hki.ci.qt.io\provisioning\windows\microsoft-jdk-${version}-windows-${arch}.exe"
-        $javaPackage = "C:\Windows\Temp\jdk-$version.exe"
-        # Microsoft installer does not allow to override the installation path using the regular
-        # TARGETDIR or INSTALLDIR properties, so just hardcode the path that it uses
-        $installdir = "C:\Program Files\Microsoft\jdk-$version-hotspot"
+        $extension = "zip"
+        $sha256 = "eaee2608a7f21022a463a7e6090838cb4e85ee030354631d02b345bc7d1ef8ba"
+        $installdir = "C:\Program Files\Zulu\zulu${zuluVersion}-ca-jdk${version}-win_${arch}"
         Break
     }
     x64 {
-        $version = "21.0.9"
         $arch = "x64"
-        $sha1 = "b4b10fd43993650053c41f377af37b37a2267b74"
-        # Downloading from https://aka.ms/download-jdk/microsoft-jdk-21.0.9-windows-x64.exe
-        $url_official = "https://aka.ms/download-jdk/microsoft-jdk-${version}_windows-${arch}.exe"
-        $url_cache = "\\ci-files01-hki.ci.qt.io\provisioning\windows\microsoft-jdk-$version-windows-$arch.exe"
-        $javaPackage = "C:\Windows\Temp\jdk-$version.exe"
+        $extension = "msi"
+        $sha256 = "03e4a852cf11e76abd4f988f1b06d47d956eed83e46f25adf082576dbeb2f6d7"
         $installdir = "C:\Program Files\Java\jdk-$version_major"
         Break
     }
@@ -38,19 +29,27 @@ switch ($cpu_arch) {
     }
 }
 
-Write-Host "Fetching Java SE $version"
+$package = "zulu${zuluVersion}-ca-jdk${version}-win_${arch}.${extension}"
+$url_official = "https://cdn.azul.com/zulu/bin/$package"
+$url_cache = "\\ci-files01-hki.ci.qt.io\provisioning\windows\$package"
+$javaPackage = "C:\Windows\Temp\$package"
+
+Write-Host "Fetching Azul Zulu JDK $version"
 $ProgressPreference = 'SilentlyContinue'
 Download $url_official $url_cache $javaPackage
-Verify-Checksum $javaPackage $sha1
+Verify-Checksum $javaPackage $sha256
 
-if ($javaPackage.EndsWith(".exe")) {
-    Run-Executable "$javaPackage" "/SILENT /SUPPRESSMSGBOXES /ALLUSERS /DIR=`"$installdir`""
+if ($extension -eq "zip") {
+    Extract-7Zip $javaPackage "C:\Program Files\Zulu"
 } else {
-    Run-Executable "msiexec" "/quiet /i $javaPackage"
+    Run-Executable "msiexec" "/quiet /i `"$javaPackage`" ADDLOCAL=ZuluInstallation INSTALLDIR=`"$installdir`""
+}
+if (!(Test-Path "$installdir\bin\java.exe")) {
+    throw "Java executable not found in $installdir"
 }
 Remove "$javaPackage"
 
 Set-EnvironmentVariable "JAVA_HOME" "$installdir"
 Prepend-Path "$installdir\bin"
 
-Write-Output "Java SE = $version $arch" >> ~\versions.txt
+Write-Output "Azul Zulu JDK = $version $arch" >> ~\versions.txt

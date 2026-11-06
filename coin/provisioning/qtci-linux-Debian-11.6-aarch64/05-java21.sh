@@ -14,20 +14,20 @@ source "$BASEDIR/../common/unix/DownloadURL.sh"
 
 
 
-version="21.0.11"
-url="https://ci-files01-hki.ci.qt.io/input/java/OpenJDK21U-jdk_aarch64_linux_hotspot_${version}_10.tar.gz"
-url_cached="https://ci-files01-hki.ci.qt.io/input/java/OpenJDK21U-jdk_aarch64_linux_hotspot_${version}_10.tar.gz"
-sha1="ae66135b46d114a234bbb692bf965c9f95368780 "
+version="21.0.13.0.3"
+package="zulu21.54.109-ca-jdk${version}-linux_aarch64.tar.gz"
+url="https://cdn.azul.com/zulu/bin/$package"
+url_cached="https://ci-files01-hki.ci.qt.io/input/java/$package"
+sha256="eb6b89b23b9eb5661b29a4e8c09e8e91952cbdfa87045d36e9078e37388c2dc3"
 
 tar_package="/tmp/java21.tar.gz"
 destination="/usr/lib/jvm"
 mkdir -p "$destination"
 
-DownloadURL $url_cached $url $sha1 $tar_package
-sudo  tar -xzf $tar_package -C "$destination"
-rm -rf "$tar_package"
-sudo ln -snf "$destination/jdk-$version+10" "$destination/default"
+DownloadURL "$url_cached" "$url" "$sha256" "$tar_package"
+sudo tar -xzf "$tar_package" -C "$destination"
+rm "$tar_package"
+sudo ln -snf "$destination/zulu21.54.109-ca-jdk${version}-linux_aarch64" "$destination/default"
 JAVA21_HOME="$destination/default"
 SetEnvVar "JAVA_HOME" "$JAVA21_HOME"
 SetEnvVar "PATH" "$JAVA21_HOME/bin:$PATH"
-
