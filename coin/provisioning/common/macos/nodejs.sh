@@ -7,13 +7,12 @@ source "${BASH_SOURCE%/*}/../unix/DownloadURL.sh"
 
 # This script will install Nodejs
 
-version="22.21.1"
+version="22.23.4"
 urlCache="http://ci-files01-hki.ci.qt.io/input/nodejs/node-v$version.pkg"
 urlOffcial="https://nodejs.org/dist/v$version/node-v$version.pkg"
-sha256="182ad62634eabbb11497c2284a3172771944f1cd17e23b143e778bd189af6d65"
+sha256="2095e4e478f01cfc1cd3784482bbb5bc67feab9bb21336b8934718bfc0f3b435"
 
 DownloadURL $urlCache $urlOffcial $sha256 "/tmp/node-v$version.pkg"
 sudo installer -pkg "/tmp/node-v$version.pkg" -target /
 
  echo "Nodejs = $version" >> ~/versions.txt
-
