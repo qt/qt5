@@ -3,23 +3,23 @@
 
 . "$PSScriptRoot\helpers.ps1"
 
-$version = "1.26.2"
+$version = "1.26.10"
 
 $cpu_arch = Get-CpuArchitecture
 switch ($cpu_arch) {
     x64 {
         $arch = "amd64"
-        $sha256 = "84826eca833548bb2beabe7429052eaaec18faa902fde723898d906b42e59a73"
+        $sha256 = "baf134644006fc229c7a119ca6248eaccab8472f10d718bdde71ad1de2fb0109"
         break
     }
     x86 {
         $arch = "386"
-        $sha256 = "9a63074567b8a0a94091e8f6c2096f5d4d0369c7bbaed08158a63004d8b8cac1"
+        $sha256 = "6c561b2294ea004abe0975f485254678275cd62dbf5a705793b77ca39cbf5218"
         break
     }
     arm64 {
         $arch = "arm64"
-        $sha256 = "f59e0e51370cac7ab5742c4ed9fc151f0a20918396c893996125a1c6ed7d9525"
+        $sha256 = "1a308d6c19e7ea4a60dfec1713e3adced48d05f7406fe49f3415862d30aafc6e"
         break
     }
     default {
