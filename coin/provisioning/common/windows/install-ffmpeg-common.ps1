@@ -7,10 +7,25 @@
 
 $msys = "C:\Utils\msys64\usr\bin\bash"
 
-$version="9.0.2"
-$url_public="https://ffmpeg.org/releases/ffmpeg-$version.tar.gz"
-$sha1="40c70cddcdc2e32b1b0fad2c85915c9145532452"
-$url_cached="http://ci-files01-hki.ci.qt.io/input/ffmpeg/ffmpeg-$version.tar.gz"
+# Returns the value of key from shared\ffmpeg_version.txt.
+function ReadFfmpegVersionInfo {
+    Param (
+        [Parameter(Mandatory)]
+        [string]$key
+    )
+
+    $file = "$PSScriptRoot\..\shared\ffmpeg_version.txt"
+    $line = Get-Content $file | Where-Object { $_.StartsWith("$key=") } | Select-Object -First 1
+    if (-not $line) {
+        throw "Missing '$key' in $file"
+    }
+    return $line.Substring($key.Length + 1)
+}
+
+$version = ReadFfmpegVersionInfo "ffmpeg_version"
+$sha1 = ReadFfmpegVersionInfo "ffmpeg_sha1"
+$url_public = (ReadFfmpegVersionInfo "ffmpeg_url_public").Replace("{version}", $version)
+$url_cached = (ReadFfmpegVersionInfo "ffmpeg_url_cached").Replace("{version}", $version)
 $ffmpeg_name="FFmpeg-n$version"
 
 $download_location = "C:\Windows\Temp\$ffmpeg_name.tar.gz"

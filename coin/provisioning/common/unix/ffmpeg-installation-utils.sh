@@ -47,14 +47,37 @@ download_and_extract_source() (
     echo "$dest_dir"
 )
 
+# Prints the value of key from shared/ffmpeg_version.txt.
+read_ffmpeg_version_info() (
+    local key="$1"
+    local file="${BASH_SOURCE%/*}/../shared/ffmpeg_version.txt"
+    local value
+    value=$(grep "^$key=" "$file" | cut -d '=' -f 2-)
+    if [ -z "$value" ]; then
+        >&2 echo "Missing '$key' in $file"
+        exit 1
+    fi
+    echo "$value"
+)
+
 # Usage: download_ffmpeg [version] [sha1] [dest_dir]
-# Empty arguments select the defaults. dest_dir defaults to $HOME/FFmpeg-n<version>.
+# Empty arguments select the defaults from shared/ffmpeg_version.txt.
+# dest_dir defaults to $HOME/FFmpeg-n<version>.
 download_ffmpeg() (
-    local version="${1:-"9.0.2"}"
-    local sha1="${2:-40c70cddcdc2e32b1b0fad2c85915c9145532452}"
+    local version="${1:-}"
+    local sha1="${2:-}"
+    local url_public url_cached
+    if [ -z "$version" ]; then
+        version=$(read_ffmpeg_version_info "ffmpeg_version") || exit 1
+    fi
+    if [ -z "$sha1" ]; then
+        sha1=$(read_ffmpeg_version_info "ffmpeg_sha1") || exit 1
+    fi
+    url_public=$(read_ffmpeg_version_info "ffmpeg_url_public") || exit 1
+    url_cached=$(read_ffmpeg_version_info "ffmpeg_url_cached") || exit 1
+    url_public="${url_public//\{version\}/$version}"
+    url_cached="${url_cached//\{version\}/$version}"
     local dest_dir="${3:-"$HOME/FFmpeg-n$version"}"
-    local url_public="https://ffmpeg.org/releases/ffmpeg-$version.tar.gz"
-    local url_cached="http://ci-files01-hki.ci.qt.io/input/ffmpeg/ffmpeg-$version.tar.gz"
 
     download_and_extract_source "FFmpeg $version" "$url_cached" "$url_public" "$sha1" "$dest_dir"
 )
