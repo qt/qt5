@@ -6,6 +6,7 @@ param (
     [string]$InstallDir,
     [string]$MsysBash,
     [string]$ZlibPath,
+    [string]$DownloadDir,
     [switch]$SkipEnvVar,
     [switch]$Help
 )
@@ -19,7 +20,7 @@ install-ffmpeg-msvc.ps1 - Builds FFmpeg for Windows using MSVC.
 Builds for the host architecture (amd64 or arm64).
 
 Usage:
-    install-ffmpeg-msvc.ps1 [-InstallDir <path>] [-MsysBash <path>] [-ZlibPath <path>] [-SkipEnvVar] [-Help]
+    install-ffmpeg-msvc.ps1 [-InstallDir <path>] [-MsysBash <path>] [-ZlibPath <path>] [-DownloadDir <path>] [-SkipEnvVar] [-Help]
 
 Options:
     -InstallDir <path>  Directory to install the built FFmpeg artifacts into.
@@ -28,6 +29,9 @@ Options:
                         Defaults to $msys.
     -ZlibPath <path>    Path to the zlib build folder to link against. Defaults
                         to the ZLIB_PATH_<arch> machine environment variable.
+    -DownloadDir <path> Directory to download and extract the FFmpeg source into.
+                        Defaults to $ffmpeg_default_source_dir. An existing directory
+                        is replaced.
     -SkipEnvVar         Build without setting the FFMPEG_DIR_MSVC[_ARM64]
                         environment variable at the end. Allows the script to run
                         without elevated privileges.
@@ -47,6 +51,7 @@ function InstallMsvcFfmpeg {
         [string]$installDir,        # Optional override for where to install the build artifacts
         [string]$msysBash,          # Optional override for the MSYS bash executable
         [string]$zlibPath,          # Optional override for the zlib build folder
+        [string]$sourceDir = $ffmpeg_default_source_dir,
         [bool]$skipEnvVar = $false  # Optional:
                                     # Don't assign the FFmpeg dir environment variable.
                                     # Allows the function to run without elevated privileges.
@@ -69,7 +74,7 @@ function InstallMsvcFfmpeg {
     }
 
     if (-not $installDir) {
-        $installDir = ResolveFFmpegInstallDir -buildSystem $buildSystem
+        $installDir = ResolveFFmpegInstallDir -buildSystem $buildSystem -sourceDir $sourceDir
     }
 
     # Fail fast if the bash path does not resolve to an executable
@@ -113,7 +118,7 @@ function InstallMsvcFfmpeg {
         $config += " --extra-cflags=-d2SSAOptimizer-"
     }
 
-    $result = InstallFfmpeg -config $config -buildSystem $buildSystem -msystem "MSYS" -toolchain "msvc" -ffmpegDirEnvVar $ffmpegDirEnvVar -shared $true -installDir $installDir -msysBash $msysBash -skipEnvVar $skipEnvVar
+    $result = InstallFfmpeg -config $config -buildSystem $buildSystem -msystem "MSYS" -toolchain "msvc" -ffmpegDirEnvVar $ffmpegDirEnvVar -shared $true -installDir $installDir -msysBash $msysBash -sourceDir $sourceDir -skipEnvVar $skipEnvVar
 
     if ($result) {
         # As ffmpeg build system creates lib*.a file we have to rename them to *.lib files to be recognized by WIN32
@@ -144,14 +149,15 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ($InstallDir) { $InstallDir = Resolve-FullPath $InstallDir }
     if ($ZlibPath)   { $ZlibPath   = Resolve-FullPath $ZlibPath }
     if ($MsysBash)   { $MsysBash   = Resolve-FullPath $MsysBash }
+    $sourceDir = if ($DownloadDir) { Resolve-FullPath $DownloadDir } else { $ffmpeg_default_source_dir }
 
     $cpuArch = Get-CpuArchitecture
     $hostArch = CpuArchToString -Architecture $cpuArch
     $isArm64 = $cpuArch -eq [CpuArch]::arm64
 
-    GetFfmpegSource
+    GetFfmpegSource -sourceDir $sourceDir
 
-    $result = InstallMsvcFfmpeg -hostArch $hostArch -isArm64 $isArm64 -installDir $InstallDir -msysBash $MsysBash -zlibPath $ZlibPath -skipEnvVar $SkipEnvVar.IsPresent
+    $result = InstallMsvcFfmpeg -hostArch $hostArch -isArm64 $isArm64 -installDir $InstallDir -msysBash $MsysBash -zlibPath $ZlibPath -sourceDir $sourceDir -skipEnvVar $SkipEnvVar.IsPresent
 
     exit $(if ($result) { 0 } else { 1 })
 }

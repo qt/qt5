@@ -350,6 +350,9 @@ function Remove {
     Param (
         [string]$Path = $(BadParam("a path"))
     )
+    if (-not (Test-Path $Path)) {
+        return
+    }
     Write-Host "Removing $Path"
     $i = 0
     While ( Test-Path($Path) ){

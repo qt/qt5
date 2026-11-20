@@ -7,6 +7,7 @@
 usage() {
     cat <<EOF
 Usage: $(basename "$0") --abi <abi> --ndk <dir> --openssl <dir> --page-size <size> --output <dir>
+       [--download-dir <dir>]
 
 Build FFmpeg libraries for Android.
 
@@ -16,6 +17,9 @@ Options:
   --openssl <dir>       Path to the OpenSSL for Android root.
   --page-size <size>    One of: 4kb, 16kb.
   --output <dir>        Directory to install FFmpeg into.
+  --download-dir <dir>  Directory to download and extract the FFmpeg source into.
+                        Defaults to \$HOME/FFmpeg-n<version>. A directory left
+                        by an earlier run is reused instead of downloading again.
   -h, --help            Show this help and exit.
 
 Example:
@@ -29,6 +33,7 @@ ndk_root=""
 openssl_root=""
 page_size=""
 target_dir=""
+download_dir=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -36,7 +41,7 @@ while [ $# -gt 0 ]; do
             usage
             exit 0
             ;;
-        --abi|--ndk|--openssl|--page-size|--output)
+        --abi|--ndk|--openssl|--page-size|--output|--download-dir)
             if [ $# -lt 2 ]; then
                 echo "Error: option '$1' requires a value." >&2
                 exit 2
@@ -47,6 +52,7 @@ while [ $# -gt 0 ]; do
                 --openssl) openssl_root="$2" ;;
                 --page-size) page_size="$2" ;;
                 --output) target_dir="$2" ;;
+                --download-dir) download_dir="$2" ;;
             esac
             shift
             ;;
@@ -165,7 +171,8 @@ if [[ "$build_type" == "shared" ]]; then
     assert_patchelf_version
 fi
 
-ffmpeg_source_dir=$(download_ffmpeg)
+ffmpeg_source_dir=$(download_ffmpeg "" "" "$download_dir")
+ffmpeg_source_dir=$(cd "$ffmpeg_source_dir" && pwd)
 
 build_ffmpeg_android() {
     local target_dir=$1

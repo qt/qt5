@@ -10,7 +10,7 @@ default_prefix="$(ffmpeg_default_install_prefix_base)/linux"
 
 usage() {
     cat <<EOF
-Usage: $(basename "${BASH_SOURCE[0]}") [--build-type <type>] [--output <dir>] [--skip-env-var]
+Usage: $(basename "${BASH_SOURCE[0]}") [--build-type <type>] [--output <dir>] [--download-dir <dir>] [--skip-env-var]
 
 Build FFmpeg libraries for Linux.
 
@@ -18,6 +18,9 @@ Options:
   --build-type <type>   One of: shared, static. Defaults to shared.
   --output <dir>        Directory to install FFmpeg into.
                         Defaults to $default_prefix.
+  --download-dir <dir>  Directory to download and extract the FFmpeg source into.
+                        Defaults to \$HOME/FFmpeg-n<version>. A directory left
+                        by an earlier run is reused instead of downloading again.
   --skip-env-var        Don't set the FFMPEG_DIR environment variable to the
                         installation directory.
   -h, --help            Show this help and exit.
@@ -29,6 +32,7 @@ EOF
 
 build_type="shared"
 prefix="$default_prefix"
+download_dir=""
 skip_env_var="no"
 
 while [ $# -gt 0 ]; do
@@ -40,7 +44,7 @@ while [ $# -gt 0 ]; do
         --skip-env-var)
             skip_env_var="yes"
             ;;
-        --build-type|--output)
+        --build-type|--output|--download-dir)
             if [ $# -lt 2 ]; then
                 echo "Error: option '$1' requires a value." >&2
                 exit 2
@@ -48,6 +52,7 @@ while [ $# -gt 0 ]; do
             case "$1" in
                 --build-type) build_type="$2" ;;
                 --output) prefix="$2" ;;
+                --download-dir) download_dir="$2" ;;
             esac
             shift
             ;;
@@ -68,7 +73,8 @@ fi
 
 set -ex
 
-ffmpeg_source_dir=$(download_ffmpeg)
+ffmpeg_source_dir=$(download_ffmpeg "" "" "$download_dir")
+ffmpeg_source_dir=$(cd "$ffmpeg_source_dir" && pwd)
 ffmpeg_config_options=$(get_ffmpeg_config_options "$build_type")
 pkgconfig_path="$PKG_CONFIG_PATH"
 

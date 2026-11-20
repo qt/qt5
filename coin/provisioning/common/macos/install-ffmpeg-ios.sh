@@ -27,7 +27,7 @@ default_prefix="$(ffmpeg_default_install_prefix_base)/ios"
 
 usage() {
     cat <<EOF
-Usage: $(basename "${BASH_SOURCE[0]}") [--os <abis>] [--output <dir>] [--skip-env-var]
+Usage: $(basename "${BASH_SOURCE[0]}") [--os <abis>] [--output <dir>] [--download-dir <dir>] [--skip-env-var]
 
 Build FFmpeg shared libraries for iOS, packaged as .xcframeworks.
 
@@ -39,6 +39,9 @@ Options:
                         Defaults to $default_target_platforms.
   --output <dir>        Directory to install FFmpeg into.
                         Defaults to $default_prefix.
+  --download-dir <dir>  Directory to download and extract the FFmpeg source into.
+                        Defaults to \$HOME/FFmpeg-n<version>. A directory left
+                        by an earlier run is reused instead of downloading again.
   --skip-env-var        Don't set the FFMPEG_DIR_IOS environment variable to the
                         installation directory.
   -h, --help            Show this help and exit.
@@ -50,6 +53,7 @@ EOF
 
 os="$default_target_platforms"
 prefix="$default_prefix"
+download_dir=""
 skip_env_var="no"
 
 while [ $# -gt 0 ]; do
@@ -61,7 +65,7 @@ while [ $# -gt 0 ]; do
         --skip-env-var)
             skip_env_var="yes"
             ;;
-        --os|--output)
+        --os|--output|--download-dir)
             if [ $# -lt 2 ]; then
                 echo "Error: option '$1' requires a value." >&2
                 exit 2
@@ -69,6 +73,7 @@ while [ $# -gt 0 ]; do
             case "$1" in
                 --os) os="$2" ;;
                 --output) prefix="$2" ;;
+                --download-dir) download_dir="$2" ;;
             esac
             shift
             ;;
@@ -114,7 +119,8 @@ for target_platform in "${target_platforms[@]}"; do
     fi
 done
 
-ffmpeg_source_dir=$(download_ffmpeg)
+ffmpeg_source_dir=$(download_ffmpeg "" "" "$download_dir")
+ffmpeg_source_dir=$(cd "$ffmpeg_source_dir" && pwd)
 ffmpeg_version="n$(<"${ffmpeg_source_dir}/RELEASE")"
 if [ ! -n "$ffmpeg_version" ]; then
     echo "Error. Unable to determine FFmpeg version."

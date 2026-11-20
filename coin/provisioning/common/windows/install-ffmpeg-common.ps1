@@ -15,10 +15,15 @@ $ffmpeg_name="FFmpeg-n$version"
 
 $download_location = "C:\Windows\Temp\$ffmpeg_name.tar.gz"
 $unzip_location = "C:\"
-$ffmpeg_source_dir = "C:\$ffmpeg_name"
+$ffmpeg_default_source_dir = "C:\$ffmpeg_name"
 
-# Downloads and extracts the FFmpeg source into $ffmpeg_source_dir.
+# Downloads and extracts the FFmpeg source into $sourceDir, replacing any
+# existing directory there.
 function GetFfmpegSource {
+    Param (
+        [string]$sourceDir = $ffmpeg_default_source_dir
+    )
+
     Write-Host "Fetching FFmpeg $version..."
 
     $extract_temp_dir = "C:\Windows\Temp\FFmpeg-extract-$([System.Guid]::NewGuid().ToString('N'))"
@@ -35,8 +40,8 @@ function GetFfmpegSource {
             throw "Expected exactly one directory in the FFmpeg archive, got: $($extracted_dirs.Name -join ', ')"
         }
 
-        Remove $ffmpeg_source_dir
-        Move-Item -Path $extracted_dirs[0].FullName -Destination $ffmpeg_source_dir
+        Remove $sourceDir
+        Move-Item -Path $extracted_dirs[0].FullName -Destination $sourceDir
     } finally {
         Remove $download_location
         Remove $extract_temp_dir
@@ -60,7 +65,9 @@ function ResolveFFmpegInstallDir {
 
         [Parameter(Mandatory = $false)]
         [ValidateNotNullOrEmpty()]
-        [string]$ndkVer
+        [string]$ndkVer,
+
+        [string]$sourceDir = $ffmpeg_default_source_dir
     )
 
     if ($ndkVer) {
@@ -69,7 +76,7 @@ function ResolveFFmpegInstallDir {
         $prefix = "installed"
     }
 
-    return "C:\$ffmpeg_name\build\$buildSystem\$prefix"
+    return "$sourceDir\build\$buildSystem\$prefix"
 }
 
 function InstallFfmpeg {
@@ -84,6 +91,7 @@ function InstallFfmpeg {
         [string]$ndk_ver,           # Optional param for installing each ffmpeg build with different Android NDK
         [string]$installDir,        # Optional override for where to install the build artifacts
         [string]$msysBash,          # Optional override for the MSYS bash executable
+        [string]$sourceDir = $ffmpeg_default_source_dir,
         [bool]$skipEnvVar = $false  # Optional:
                                     # Don't assign the FFmpeg dir environment variable.
                                     # Allows the function to run without elevated privileges.
@@ -103,16 +111,16 @@ function InstallFfmpeg {
 
     if (-not $installDir) {
         if ($ndk_ver) {
-            $installDir = ResolveFFmpegInstallDir -buildSystem $buildSystem -ndkVer $ndk_ver
+            $installDir = ResolveFFmpegInstallDir -buildSystem $buildSystem -ndkVer $ndk_ver -sourceDir $sourceDir
         } else {
-            $installDir = ResolveFFmpegInstallDir -buildSystem $buildSystem
+            $installDir = ResolveFFmpegInstallDir -buildSystem $buildSystem -sourceDir $sourceDir
         }
     }
     $installDirForMsys = ConvertTo-MsysPath $installDir
 
-    $cmd = "cd /c/$ffmpeg_name"
+    $cmd = "cd '$(ConvertTo-MsysPath $sourceDir)'"
     $cmd += " && mkdir -p build/$buildSystem && cd build/$buildSystem"
-    $cmd += " && ../../configure --prefix=$installDirForMsys $config"
+    $cmd += " && ../../configure --prefix='$installDirForMsys' $config"
     if ($toolchain) {
         $cmd += " --toolchain=$toolchain"
     }

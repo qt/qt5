@@ -47,13 +47,16 @@ download_and_extract_source() (
     echo "$dest_dir"
 )
 
+# Usage: download_ffmpeg [version] [sha1] [dest_dir]
+# Empty arguments select the defaults. dest_dir defaults to $HOME/FFmpeg-n<version>.
 download_ffmpeg() (
     local version="${1:-"9.0.2"}"
     local sha1="${2:-40c70cddcdc2e32b1b0fad2c85915c9145532452}"
+    local dest_dir="${3:-"$HOME/FFmpeg-n$version"}"
     local url_public="https://ffmpeg.org/releases/ffmpeg-$version.tar.gz"
     local url_cached="http://ci-files01-hki.ci.qt.io/input/ffmpeg/ffmpeg-$version.tar.gz"
 
-    download_and_extract_source "FFmpeg $version" "$url_cached" "$url_public" "$sha1" "$HOME/FFmpeg-n$version"
+    download_and_extract_source "FFmpeg $version" "$url_cached" "$url_public" "$sha1" "$dest_dir"
 )
 
 # Must be appended by platform.
