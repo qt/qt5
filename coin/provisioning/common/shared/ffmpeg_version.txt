@@ -1,4 +1,4 @@
-ffmpeg_version=9.0.2
-ffmpeg_sha1=40c70cddcdc2e32b1b0fad2c85915c9145532452
+ffmpeg_version=9.1
+ffmpeg_sha1=1f753f01f833d71b84d6bea9563437e067c36fa8
 ffmpeg_url_public=https://ffmpeg.org/releases/ffmpeg-{version}.tar.gz
 ffmpeg_url_cached=http://ci-files01-hki.ci.qt.io/input/ffmpeg/ffmpeg-{version}.tar.gz

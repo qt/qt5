@@ -9,3 +9,9 @@
 --disable-decoder=truemotion1
 --disable-avdevice
 --disable-avfilter
+# FFmpeg autodetects libcurl. Qt deploys FFmpeg without libcurl, so linking
+# it would add an undeployed dependency on the system libcurl and its own
+# dependencies (system OpenSSL, libssh, krb5, ...). Those then bind their
+# OpenSSL calls to Qt's OpenSSL stubs, which crashes at load time. FFmpeg's
+# built-in http/https protocols are not affected.
+--disable-libcurl
