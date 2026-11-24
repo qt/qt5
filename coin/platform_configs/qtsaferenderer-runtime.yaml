@@ -1,7 +1,8 @@
 Version: 2
 Include: [
   macos.yaml: [
-     "macos-arm64"
+     "macos-arm64",
+     "macos-26-arm64-tests"
   ],
   cmake_platforms.yaml: [
     "ubuntu-22.04",
