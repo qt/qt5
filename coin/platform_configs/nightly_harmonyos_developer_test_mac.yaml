@@ -5,11 +5,11 @@ Include: [
     "macos-arm64"
   ],
   cmake_platforms_target_harmonyos.yaml: [
-    "harmonyos-23-arm64-on-macos-developer-build"
+    "harmonyos-26-arm64-on-macos-developer-build"
   ]
 ]
 Configurations: []
 Overrides:
 -
-    Id: 'harmonyos-23-arm64-on-macos-developer-build'
+    Id: 'harmonyos-26-arm64-on-macos-developer-build'
     -Features: ['DoNotRunTests']

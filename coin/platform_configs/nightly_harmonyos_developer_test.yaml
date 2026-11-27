@@ -5,11 +5,11 @@ Include: [
     "ubuntu-24.04-x64-developer-build"
   ],
   cmake_platforms_target_harmonyos.yaml: [
-    "harmonyos-23-arm64-on-linux-developer-build"
+    "harmonyos-26-arm64-on-linux-developer-build"
   ]
 ]
 Configurations: []
 Overrides:
 -
-    Id: 'harmonyos-23-arm64-on-linux-developer-build'
+    Id: 'harmonyos-26-arm64-on-linux-developer-build'
     -Features: ['DoNotRunTests']

@@ -8,7 +8,7 @@ Include: [
 
 Configurations:
 -
-    Id: 'harmonyos-23-arm64-on-macos'
+    Id: 'harmonyos-26-arm64-on-macos'
     Template: 'qtci-macos-26-arm-105'
     Target os: 'HarmonyOS_ANY'
     Target arch: 'arm64'
