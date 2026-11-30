@@ -281,8 +281,12 @@ function(setup_qt_sources)
 
     # On the CI we also checkout the exact tested ref, so it behaves as it would with locally.
     if(ci_ref)
-        run_command("${prefix}" fetch_ci_qt6_ref git fetch "${gerrit_mirror}" "${ci_ref}" --quiet)
-        run_command("${prefix}" checkout_ci_qt6_ref git checkout FETCH_HEAD --quiet)
+        qt_run_cmake_tests_fetch_ci_ref(
+            REPO_DIR "${top_level_src_dir}"
+            CI_REF "${ci_ref}"
+            REMOTE_URLS "${remote_clone_url}" "${gerrit_mirror}"
+        )
+        run_command("${prefix}" checkout_ci_qt6_ref git checkout "${ci_ref}" --quiet)
     endif()
 
     # Merge stdout with stderr, to avoid having stderr output from git trigger errors.

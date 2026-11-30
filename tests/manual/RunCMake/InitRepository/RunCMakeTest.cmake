@@ -139,8 +139,12 @@ function(run_suite)
 
     # On the CI we also checkout the exact tested ref, so it behaves as it would with locally.
     if(ci_ref)
-        run_suite_command(0011_fetch_ci_qt6_ref git fetch "${gerrit_mirror}" "${ci_ref}" --quiet)
-        run_suite_command(0012_checkout_ci_qt6_ref git checkout FETCH_HEAD --quiet)
+        qt_run_cmake_tests_fetch_ci_ref(
+            REPO_DIR "${qt6_repo_dir}"
+            CI_REF "${ci_ref}"
+            REMOTE_URLS "${remote_clone_url}" "${gerrit_mirror}"
+        )
+        run_suite_command(0012_checkout_ci_qt6_ref git checkout "${ci_ref}" --quiet)
     endif()
 
     # Adjust its remote url to be the chosen mirror rather the local url.
