@@ -1,1 +1,1 @@
-vcpkg_version=2026.07.29-qt-1
+vcpkg_version=2026.10.16-qt
