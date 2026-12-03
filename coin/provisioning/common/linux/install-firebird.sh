@@ -12,13 +12,13 @@ source "${BASH_SOURCE%/*}/../unix/DownloadURL.sh"
 # shellcheck source=../unix/SetEnvVar.sh
 source "${BASH_SOURCE%/*}/../unix/SetEnvVar.sh"
 
-version=5.0.1
-fullversion=Firebird-${version}.1469-0-linux-x64
+version=5.0.4
+fullversion=Firebird-${version}.1812-0-linux-x64
 instpath=/opt/Firebird
 localRepo=http://ci-files01-hki.ci.qt.io/input/firebird
 upstreamRepo=https://github.com/FirebirdSQL/firebird/releases/download/v${version}
 packageFile=${fullversion}.tar.gz
-sha=369e9187913c6e1bc8a0f79f9e1826c0e35dd72f
+sha=563bc27de493308ebc935131443fb0ea5d2674e9
 
 DownloadURL  $localRepo/$packageFile $upstreamRepo/$packageFile $sha /tmp/$packageFile
 
@@ -37,5 +37,6 @@ rm -rf /tmp/${fullversion}
 rm -rf /tmp/${packageFile}
 
 SetEnvVar "Interbase_ROOT" "${instpath}/opt/firebird/"
+SetEnvVar "Firebird_ROOT" "${instpath}/opt/firebird/"
 
 echo "Firebird = $version" >> ~/versions.txt
