@@ -64,7 +64,9 @@ function GetFfmpegSource {
 }
 
 function GetFfmpegDefaultConfiguration {
-    $defaultConfiguration = Get-Content "$PSScriptRoot\..\shared\ffmpeg_config_options.txt"
+    $defaultConfiguration = (Get-Content "$PSScriptRoot\..\shared\ffmpeg_config_options.txt" |
+        ForEach-Object { ($_ -replace '#.*', '').Trim() } |
+        Where-Object { $_ }) -join ' '
     Write-Host "FFmpeg default configuration: $defaultConfiguration"
 
     return $defaultConfiguration

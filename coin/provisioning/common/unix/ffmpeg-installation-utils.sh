@@ -93,7 +93,7 @@ get_ffmpeg_config_options() {
     local build_type="$1"
     local result
 
-    result=$(cat "${BASH_SOURCE%/*}/../shared/ffmpeg_config_options.txt")
+    result=$(sed 's/#.*//' "${BASH_SOURCE%/*}/../shared/ffmpeg_config_options.txt" | xargs)
 
     if [ "$build_type" != "static" ]; then
         result+=" --enable-shared --disable-static"
