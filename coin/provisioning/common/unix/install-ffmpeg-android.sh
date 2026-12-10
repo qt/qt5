@@ -7,7 +7,7 @@
 usage() {
     cat <<EOF
 Usage: $(basename "$0") --abi <abi> --ndk <dir> --openssl <dir> --page-size <size> --output <dir>
-       [--download-dir <dir>]
+       [--download-dir <dir>] [--source-dir <dir>]
 
 Build FFmpeg libraries for Android.
 
@@ -20,6 +20,9 @@ Options:
   --download-dir <dir>  Directory to download and extract the FFmpeg source into.
                         Defaults to \$HOME/FFmpeg-n<version>. A directory left
                         by an earlier run is reused instead of downloading again.
+  --source-dir <dir>    Use the FFmpeg source in this existing directory.
+                        Disables downloading of the source code. Cannot be
+                        combined with --download-dir.
   -h, --help            Show this help and exit.
 
 Example:
@@ -34,6 +37,7 @@ openssl_root=""
 page_size=""
 target_dir=""
 download_dir=""
+source_dir=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -41,7 +45,7 @@ while [ $# -gt 0 ]; do
             usage
             exit 0
             ;;
-        --abi|--ndk|--openssl|--page-size|--output|--download-dir)
+        --abi|--ndk|--openssl|--page-size|--output|--download-dir|--source-dir)
             if [ $# -lt 2 ]; then
                 echo "Error: option '$1' requires a value." >&2
                 exit 2
@@ -53,6 +57,7 @@ while [ $# -gt 0 ]; do
                 --page-size) page_size="$2" ;;
                 --output) target_dir="$2" ;;
                 --download-dir) download_dir="$2" ;;
+                --source-dir) source_dir="$2" ;;
             esac
             shift
             ;;
@@ -65,6 +70,11 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+
+if [ -n "$source_dir" ] && [ -n "$download_dir" ]; then
+    echo "Error: --source-dir and --download-dir cannot be combined." >&2
+    exit 2
+fi
 
 set -eux
 
@@ -171,7 +181,7 @@ if [[ "$build_type" == "shared" ]]; then
     assert_patchelf_version
 fi
 
-ffmpeg_source_dir=$(download_ffmpeg "" "" "$download_dir")
+ffmpeg_source_dir=$(get_ffmpeg_source "$source_dir" "$download_dir")
 ffmpeg_source_dir=$(cd "$ffmpeg_source_dir" && pwd)
 
 build_ffmpeg_android() {

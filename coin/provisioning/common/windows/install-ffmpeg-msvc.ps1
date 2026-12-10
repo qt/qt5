@@ -7,6 +7,7 @@ param (
     [string]$MsysBash,
     [string]$ZlibPath,
     [string]$DownloadDir,
+    [string]$SourceDir,
     [switch]$SkipEnvVar,
     [switch]$Help
 )
@@ -20,7 +21,7 @@ install-ffmpeg-msvc.ps1 - Builds FFmpeg for Windows using MSVC.
 Builds for the host architecture (amd64 or arm64).
 
 Usage:
-    install-ffmpeg-msvc.ps1 [-InstallDir <path>] [-MsysBash <path>] [-ZlibPath <path>] [-DownloadDir <path>] [-SkipEnvVar] [-Help]
+    install-ffmpeg-msvc.ps1 [-InstallDir <path>] [-MsysBash <path>] [-ZlibPath <path>] [-DownloadDir <path>] [-SourceDir <path>] [-SkipEnvVar] [-Help]
 
 Options:
     -InstallDir <path>  Directory to install the built FFmpeg artifacts into.
@@ -32,6 +33,9 @@ Options:
     -DownloadDir <path> Directory to download and extract the FFmpeg source into.
                         Defaults to $ffmpeg_default_source_dir. An existing directory
                         is replaced.
+    -SourceDir <path>   Use the FFmpeg source in this existing directory. Disables
+                        downloading of the source code. Cannot be combined with
+                        -DownloadDir.
     -SkipEnvVar         Build without setting the FFMPEG_DIR_MSVC[_ARM64]
                         environment variable at the end. Allows the script to run
                         without elevated privileges.
@@ -149,13 +153,30 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ($InstallDir) { $InstallDir = Resolve-FullPath $InstallDir }
     if ($ZlibPath)   { $ZlibPath   = Resolve-FullPath $ZlibPath }
     if ($MsysBash)   { $MsysBash   = Resolve-FullPath $MsysBash }
-    $sourceDir = if ($DownloadDir) { Resolve-FullPath $DownloadDir } else { $ffmpeg_default_source_dir }
+    if ($SourceDir -and $DownloadDir) {
+        throw "-SourceDir and -DownloadDir cannot be combined."
+    }
+    $useLocalSource = [bool]$SourceDir
+    if ($useLocalSource) {
+        $sourceDir = Resolve-FullPath $SourceDir
+        if (-not (Test-Path "$sourceDir\configure")) {
+            throw "$sourceDir is not an FFmpeg source directory (no configure script)."
+        }
+    } elseif ($DownloadDir) {
+        $sourceDir = Resolve-FullPath $DownloadDir
+    } else {
+        $sourceDir = $ffmpeg_default_source_dir
+    }
 
     $cpuArch = Get-CpuArchitecture
     $hostArch = CpuArchToString -Architecture $cpuArch
     $isArm64 = $cpuArch -eq [CpuArch]::arm64
 
-    GetFfmpegSource -sourceDir $sourceDir
+    if ($useLocalSource) {
+        Write-Host "Using FFmpeg source at $sourceDir, skipping download and checksum verification"
+    } else {
+        GetFfmpegSource -sourceDir $sourceDir
+    }
 
     $result = InstallMsvcFfmpeg -hostArch $hostArch -isArm64 $isArm64 -installDir $InstallDir -msysBash $MsysBash -zlibPath $ZlibPath -sourceDir $sourceDir -skipEnvVar $SkipEnvVar.IsPresent
 

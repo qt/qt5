@@ -12,7 +12,7 @@ default_prefix="$(ffmpeg_default_install_prefix_base)/linux"
 
 usage() {
     cat <<EOF
-Usage: $(basename "${BASH_SOURCE[0]}") [--build-type <type>] [--output <dir>] [--download-dir <dir>] [--skip-env-var]
+Usage: $(basename "${BASH_SOURCE[0]}") [--build-type <type>] [--output <dir>] [--download-dir <dir>] [--source-dir <dir>] [--skip-env-var]
 
 Build FFmpeg libraries for Linux.
 
@@ -23,6 +23,9 @@ Options:
   --download-dir <dir>  Directory to download and extract the FFmpeg source into.
                         Defaults to \$HOME/FFmpeg-n<version>. A directory left
                         by an earlier run is reused instead of downloading again.
+  --source-dir <dir>    Use the FFmpeg source in this existing directory.
+                        Disables downloading of the source code. Cannot be
+                        combined with --download-dir.
   --skip-env-var        Don't set the FFMPEG_DIR environment variable to the
                         installation directory.
   -h, --help            Show this help and exit.
@@ -35,6 +38,7 @@ EOF
 build_type="shared"
 prefix="$default_prefix"
 download_dir=""
+source_dir=""
 skip_env_var="no"
 
 while [ $# -gt 0 ]; do
@@ -46,7 +50,7 @@ while [ $# -gt 0 ]; do
         --skip-env-var)
             skip_env_var="yes"
             ;;
-        --build-type|--output|--download-dir)
+        --build-type|--output|--download-dir|--source-dir)
             if [ $# -lt 2 ]; then
                 echo "Error: option '$1' requires a value." >&2
                 exit 2
@@ -55,6 +59,7 @@ while [ $# -gt 0 ]; do
                 --build-type) build_type="$2" ;;
                 --output) prefix="$2" ;;
                 --download-dir) download_dir="$2" ;;
+                --source-dir) source_dir="$2" ;;
             esac
             shift
             ;;
@@ -67,6 +72,11 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+
+if [ -n "$source_dir" ] && [ -n "$download_dir" ]; then
+    echo "Error: --source-dir and --download-dir cannot be combined." >&2
+    exit 2
+fi
 
 if [ "$build_type" != "shared" ] && [ "$build_type" != "static" ]; then
     echo "Error: --build-type must be 'shared' or 'static'. Got: '$build_type'" >&2
@@ -111,7 +121,7 @@ set -x
 
 check_required_packages
 
-ffmpeg_source_dir=$(download_ffmpeg "" "" "$download_dir")
+ffmpeg_source_dir=$(get_ffmpeg_source "$source_dir" "$download_dir")
 ffmpeg_source_dir=$(cd "$ffmpeg_source_dir" && pwd)
 ffmpeg_config_options=$(get_ffmpeg_config_options "$build_type")
 pkgconfig_path="${PKG_CONFIG_PATH:-}"

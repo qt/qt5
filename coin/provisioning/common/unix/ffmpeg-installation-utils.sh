@@ -60,26 +60,41 @@ read_ffmpeg_version_info() (
     echo "$value"
 )
 
-# Usage: download_ffmpeg [version] [sha1] [dest_dir]
-# Empty arguments select the defaults from shared/ffmpeg_version.txt.
+# Usage: download_ffmpeg [dest_dir]
 # dest_dir defaults to $HOME/FFmpeg-n<version>.
 download_ffmpeg() (
-    local version="${1:-}"
-    local sha1="${2:-}"
-    local url_public url_cached
-    if [ -z "$version" ]; then
-        version=$(read_ffmpeg_version_info "ffmpeg_version") || exit 1
-    fi
-    if [ -z "$sha1" ]; then
-        sha1=$(read_ffmpeg_version_info "ffmpeg_sha1") || exit 1
-    fi
+    local version sha1 url_public url_cached
+    version=$(read_ffmpeg_version_info "ffmpeg_version") || exit 1
+    sha1=$(read_ffmpeg_version_info "ffmpeg_sha1") || exit 1
     url_public=$(read_ffmpeg_version_info "ffmpeg_url_public") || exit 1
     url_cached=$(read_ffmpeg_version_info "ffmpeg_url_cached") || exit 1
     url_public="${url_public//\{version\}/$version}"
     url_cached="${url_cached//\{version\}/$version}"
-    local dest_dir="${3:-"$HOME/FFmpeg-n$version"}"
+    local dest_dir="${1:-"$HOME/FFmpeg-n$version"}"
 
     download_and_extract_source "FFmpeg $version" "$url_cached" "$url_public" "$sha1" "$dest_dir"
+)
+
+get_ffmpeg_source() (
+    local source_dir="${1:-}"
+    local download_dir="${2:-}"
+
+    if [ -z "$source_dir" ]; then
+        download_ffmpeg "$download_dir"
+        return
+    fi
+
+    if [ ! -d "$source_dir" ]; then
+        >&2 echo "Error: FFmpeg source directory '$source_dir' does not exist."
+        exit 1
+    fi
+    if [ ! -f "$source_dir/configure" ]; then
+        >&2 echo "Error: '$source_dir' is not an FFmpeg source directory (no configure script)."
+        exit 1
+    fi
+
+    >&2 echo "Using FFmpeg source at $source_dir, skipping download and checksum verification"
+    echo "$source_dir"
 )
 
 # Must be appended by platform.
