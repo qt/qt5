@@ -4,6 +4,8 @@
 
 # This script builds and installs FFmpeg static or shared (default) libs
 
+set -euo pipefail
+
 source "${BASH_SOURCE%/*}/../unix/ffmpeg-installation-utils.sh"
 
 default_prefix="$(ffmpeg_default_install_prefix_base)/linux"
@@ -71,12 +73,48 @@ if [ "$build_type" != "shared" ] && [ "$build_type" != "static" ]; then
     exit 2
 fi
 
-set -ex
+check_required_packages() {
+    # FFmpeg's configure silently skips optional libraries it cannot find.
+    # Fail early with a readable message.
+    # Alternatives are separated by '|'.
+    local required_modules=(
+        "libva"
+        "libva-drm"
+        "openssl|openssl3"
+    )
+    local missing=()
+    local spec
+    local module
+    local found
+
+    for spec in "${required_modules[@]}"; do
+        found="no"
+        for module in ${spec//|/ }; do
+            if pkg-config --exists "$module"; then
+                found="yes"
+                break
+            fi
+        done
+        if [ "$found" == "no" ]; then
+            missing+=("${spec//|/ or }")
+        fi
+    done
+
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo "pkg-config was unable to find required packages when provisioning FFmpeg:" >&2
+        printf '  %s\n' "${missing[@]}" >&2
+        exit 1
+    fi
+}
+
+set -x
+
+check_required_packages
 
 ffmpeg_source_dir=$(download_ffmpeg "" "" "$download_dir")
 ffmpeg_source_dir=$(cd "$ffmpeg_source_dir" && pwd)
 ffmpeg_config_options=$(get_ffmpeg_config_options "$build_type")
-pkgconfig_path="$PKG_CONFIG_PATH"
+pkgconfig_path="${PKG_CONFIG_PATH:-}"
 
 install_ff_nvcodec_headers() {
     local nv_codec_version="12.0.16.1"
@@ -143,6 +181,7 @@ build_ffmpeg() {
 }
 
 
+ffmpeg_config_options+=" --enable-vaapi"
 ffmpeg_config_options+=" --enable-openssl"
 fix_openssl3_pc_files
 echo "pkg-config openssl version: $(pkg-config --modversion openssl)"
