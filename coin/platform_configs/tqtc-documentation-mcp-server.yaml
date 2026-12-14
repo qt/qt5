@@ -17,6 +17,19 @@ Include: [
         'macos-14-arm64-tests',
         'macos-15-arm64-tests',
         'macos-26-arm64-tests'
-   ]
+    ],
+    cmake_platforms_static_release.yaml: [
+        'rhel-9.6-minimal-static-test',
+        'ubuntu-24.04-arm64',
+        'windows-11_24H2-msvc2022-minimal-static-test',
+        'windows-11_23h2-arm64-msvc2022-minimal-static-test',
+        'macos-arm64-minimal-static-test'
+    ]
 ]
-Configurations: []
+Configurations:
+-
+    Id: 'macos-26-minimal-static-tests-arm64'
+    Template: 'qtci-macos-26-arm-105'
+    Compiler: 'Clang'
+    Features: ['TestOnly', 'Packaging']
+    Platform dependency: 'macos-arm64-minimal-static-test'
