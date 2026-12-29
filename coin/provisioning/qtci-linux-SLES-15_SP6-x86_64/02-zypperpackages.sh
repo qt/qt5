@@ -44,9 +44,7 @@ sudo zypper -nq install libicu-devel libicu-suse65_1
 sudo zypper -nq install gtk3-devel
 
 # Xinput2
-sudo zypper addrepo --no-gpgcheck http://repo-clones.ci.qt.io/repos/download.postgresql.org/pub/repos/zypp/14/suse/pgdg-sles-15-pg14.repo
-# Leaving postgresql14-devel out as dependency with clang15-devel doesn't yet have provider
-sudo zypper -nq install libXi-devel postgresql14 mysql-devel mysql mysql-server
+sudo zypper -nq install libXi-devel
 
 # system provided XCB libraries
 sudo zypper -nq install xcb-util-devel xcb-util-image-devel xcb-util-keysyms-devel \
